@@ -79,21 +79,19 @@ public class PrayerWidget extends AppWidgetProvider {
         AlarmManager alarms = context.getSystemService(AlarmManager.class);
         PendingIntent refresh = scheduledRefresh(context, REFRESH);
         PendingIntent fallback = scheduledRefresh(context, FALLBACK_REFRESH);
-        long fallbackAt = refreshAt;
         if (canScheduleExactUpdates(context)) {
             try {
                 alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, refreshAt, refresh);
-                fallbackAt += Duration.ofMinutes(2).toMillis();
+                // A regular alarm can catch up without sharing the idle alarm dispatch limit.
+                alarms.setWindow(AlarmManager.RTC, refreshAt, Duration.ofMinutes(10).toMillis(), fallback);
+                return;
             } catch (SecurityException permissionChanged) {
                 Log.w(TAG, "Exact update unavailable; scheduling a flexible update", permissionChanged);
-                alarms.cancel(refresh);
             }
-        } else {
-            alarms.cancel(refresh);
         }
 
-        // Keep a non-waking update pending if Android revokes exact alarm access.
-        alarms.setAndAllowWhileIdle(AlarmManager.RTC, fallbackAt, fallback);
+        alarms.cancel(refresh);
+        alarms.setAndAllowWhileIdle(AlarmManager.RTC, refreshAt, fallback);
     }
 
     static PendingIntent refreshIntent(Context context) {

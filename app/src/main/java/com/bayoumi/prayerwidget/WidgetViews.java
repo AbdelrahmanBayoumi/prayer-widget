@@ -97,9 +97,10 @@ final class WidgetViews {
         int title = schedule.elapsed ? R.string.elapsed_title : R.string.remaining_title;
         views.setTextViewText(R.id.countdown_title, context.getString(title, context.getText(prayerName)));
         long offset = schedule.displayedTime.toEpochMilli() - Instant.now().toEpochMilli();
-        views.setChronometerCountDown(R.id.countdown, !schedule.elapsed);
+        // A future count-up base supplies the minus sign and drops it when the prayer starts.
+        views.setChronometerCountDown(R.id.countdown, false);
         views.setChronometer(R.id.countdown, SystemClock.elapsedRealtime() + offset,
-                schedule.elapsed ? "+ %s" : "− %s", true);
+                schedule.elapsed ? "+ %s" : null, true);
     }
 
     private static Date atNoon(LocalDate date) {
